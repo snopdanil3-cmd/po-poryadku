@@ -42,6 +42,16 @@ async function checkExam(subject, expected) {
   if (index.mockMax !== expected.part1) {
     errors.push(`${subject}: mockMax should be ${expected.part1}, got ${index.mockMax}`);
   }
+  if (subject === "oge" && [15, 16, 17, 18, 19, 23, 24, 25].some(n => !(exam.geo || []).includes(n))) {
+    errors.push("oge: geometry score mapping must include tasks 15–19 and 23–25");
+  }
+  for (const [blockId, lessonMap] of Object.entries(index.egeMap || {})) {
+    for (const [lessonId, taskNo] of Object.entries(lessonMap)) {
+      if (typeof taskNo === "number" && (taskNo < 1 || taskNo > expected.tasks)) {
+        errors.push(`${subject}: invalid task number ${taskNo} in map ${blockId}/${lessonId}`);
+      }
+    }
+  }
   const topicCount = Object.keys(index.egeTopics || {}).length;
   if (topicCount !== expected.tasks) {
     errors.push(`${subject}: expected ${expected.tasks} task-topic labels, got ${topicCount}`);
