@@ -87,6 +87,34 @@ async function checkExam(subject, expected) {
 await checkExam("math", { part1: 12, tasks: 19, points: 32 });
 await checkExam("oge", { part1: 19, tasks: 25, points: 31 });
 
+const ogeIndex = JSON.parse(await readFile(path.join(root, "content", "oge", "index.json"), "utf8"));
+const part2Expected = [20, 21, 22, 23, 25];
+const part2Found = new Set();
+for (const block of ogeIndex.blocks || []) {
+  for (const lesson of block.lessonList || []) {
+    const file = path.join(root, "content", "oge", block.id, lesson.id + ".json");
+    try {
+      const data = JSON.parse(await readFile(file, "utf8"));
+      for (const task of data.tasks || []) {
+        if (part2Expected.includes(task.ege)) {
+          part2Found.add(task.ege);
+          if (task.a === undefined || !Array.isArray(task.sol) || task.sol.length === 0) {
+            errors.push(`oge: task ${task.id} needs an answer and worked solution`);
+          }
+        }
+      }
+      if (lesson.ege && lesson.ege.includes(24) && (!data.examples || data.examples.length === 0)) {
+        errors.push("oge: task 24 needs a worked proof example");
+      }
+    } catch (error) {
+      errors.push(`oge: cannot read lesson ${block.id}/${lesson.id}.json — ${error.message}`);
+    }
+  }
+}
+for (const n of part2Expected) {
+  if (!part2Found.has(n)) errors.push(`oge: no automatically checked practice task found for task ${n}`);
+}
+
 const app = await readFile(path.join(root, "js", "app.js"), "utf8");
 if (!app.includes("if (l.ege instanceof Array) return;")) {
   errors.push("js/app.js: lessonEges must preserve OGE multi-task lesson mappings");
