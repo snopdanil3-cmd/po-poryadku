@@ -1057,6 +1057,8 @@
   var BANK = null;
   function egeOf(t) {
     if (t.kind === 'mock') return t.ege || null;
+    /* В ОГЭ номера заданий хранятся непосредственно в задачах; карта ЕГЭ их не заменяет. */
+    if (isOge() && t.ege) return t.ege;
     if (t.hard && !t.plus) return null;
     var maps = C.idx.egeMap || {}, m = maps[t.block];
     if (!m) return null;
