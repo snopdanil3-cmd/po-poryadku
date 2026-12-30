@@ -160,8 +160,11 @@
     C.blocks.concat(C.extra).forEach(function (b) {
       var m = map[b.id];
       b.lessonList.forEach(function (l) {
+        /* ОГЭ использует массив номеров для практических блоков 1–5; не затираем его пустой картой. */
+        if (l.ege instanceof Array) return;
         if (!m) return;
-        l.ege = (l.plus ? (m[l.id] || m['+']) : (m[l.id] || m['*'])) || null;
+        var mapped = m[l.id] || (l.plus ? m['+'] : m['*']);
+        if (mapped) l.ege = mapped;
       });
     });
   }
