@@ -1112,12 +1112,13 @@
     return '<' + tag + at + ' class="' + cls + '"' + (locked ? '' : '') + ' data-ege-n="' + n + '" aria-pressed="' + (!!sel) + '"><b class="num">' + n + '</b><span class="nm">' + esc(egeShort(n)) + '</span><span class="sb">' + sub + '</span><i class="mb"><u style="width:' + pr + '%"></u></i></' + tag + '>';
   }
   function subtabs(cur) {
-    var tabs = [['ege', 'Тренажёр ЕГЭ'], ['mock', 'Пробники'], ['rep', 'Повторение'], ['mental', 'Устный счёт'], ['ref', 'Справочник']];
+    var tabs = [['ege', 'Тренажёр ' + X().name], ['mock', 'Пробники'], ['rep', 'Повторение'], ['mental', 'Устный счёт'], ['ref', 'Справочник']];
+    if (isOge()) tabs = tabs.filter(function (x) { return x[0] !== 'mental'; });
     return '<nav class="subtabs" aria-label="Разделы">' + tabs.map(function (x) { return '<a href="#train/' + x[0] + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '</nav>';
   }
   function trainEge() {
     var n = S.ege.n, st = bankAll(n).length ? egeStat(n) : null, E = C.idx;
-    var h = '<p class="lead">Как в настоящем ЕГЭ: выбери номер задания и количество, и решай. Часть 1 — №1–' + X().p1 + ', часть 2 — №' + (X().p1 + 1) + '–' + X().n + '.</p>';
+    var h = '<p class="lead">Как в настоящем ' + esc(X().name) + ': выбери номер задания и количество, и решай. Часть 1 — №1–' + X().p1 + ', часть 2 — №' + (X().p1 + 1) + '–' + X().n + '.</p>';
     h += '<h2 class="sec-h">Часть 1 · краткий ответ</h2><div class="egegrid">' + egeRange(1, X().p1).map(function (k) { return egeCell(k, k === n); }).join('') + '</div>';
     h += '<h2 class="sec-h" style="margin-top:18px">Часть 2 · развёрнутый ответ</h2><div class="egegrid">' + egeRange(X().p1 + 1, X().n).map(function (k) { return egeCell(k, k === n); }).join('') + '</div>';
     h += '<section class="card ege-set"><h3>№ ' + n + '. ' + esc((E.egeTopics && E.egeTopics[n]) || EGE_SHORT[n]) + '</h3>';
