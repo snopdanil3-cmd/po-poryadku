@@ -81,6 +81,9 @@ const app = await readFile(path.join(root, "js", "app.js"), "utf8");
 if (!app.includes("if (l.ege instanceof Array) return;")) {
   errors.push("js/app.js: lessonEges must preserve OGE multi-task lesson mappings");
 }
+if (!app.includes("if (isOge() && t.ege) return t.ege;")) {
+  errors.push("js/app.js: OGE task trainer must preserve task numbers stored on task records");
+}
 if (/p1: 13, n: 20|20 заданий, 3 ч 55 мин|№14–20|13 \+ 20 = 33/.test(app)) {
   errors.push("js/app.js: obsolete draft EGE-2027 structure remains");
 }
