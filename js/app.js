@@ -1135,7 +1135,7 @@
       if (cnts.indexOf(S.ege.cnt) < 0) S.ege.cnt = cnts[Math.min(1, cnts.length - 1)];
       var cap = S.ege.src === 'err' ? st.err : st.total, want = S.ege.cnt === 'all' ? cap : Math.min(S.ege.cnt, cap);
       var pts = E.egePoints && E.egePoints[n];
-      h += '<p class="note">В банке ' + plural(st.total, ['задача', 'задачи', 'задач']) + ', решено ' + st.ok + ', с ошибками ' + st.err + (pts ? '. На экзамене за это задание до ' + pts + ' ' + "баллов" + '.' : '.') + (n > X().p1 ? ' Сайт проверяет только итоговый ответ, решение сверяй с разбором сам.' : '') + '</p>';
+      h += '<p class="note">В банке ' + plural(st.total, ['задача', 'задачи', 'задач']) + ', решено ' + st.ok + ', с ошибками ' + st.err + (pts ? '. На экзамене за это задание до ' + pts + ' ' + "баллов" + '.' : '.') + (n > X().p1 ? (isOge() && n === 24 ? ' Доказательство нужно сверять с разбором самостоятельно.' : ' Сайт проверяет только итоговый ответ, решение сверяй с разбором сам.') : '') + '</p>';
       var sg = function (attr, key, val, label) { return '<button type="button" class="fbtn" data-ege-' + attr + '="' + val + '" aria-pressed="' + (String(S.ege[key]) === String(val)) + '">' + label + '</button>'; };
       h += '<div class="fgroup" role="group" aria-label="Количество"><span>Сколько</span>' + cnts.map(function (c) { return sg('cnt', 'cnt', c, c === 'all' ? 'Все ' + st.total : c); }).join('') + '</div>';
       h += '<div class="fgroup" role="group" aria-label="Какие задачи"><span>Какие</span>' + sg('src', 'src', 'new', 'Сначала новые') + sg('src', 'src', 'err', 'Мои ошибки ' + st.err) + sg('src', 'src', 'rand', 'Случайные') + '</div>';
@@ -1549,7 +1549,7 @@
       if (UI.sol[tid]) { delete UI.sol[tid]; if (CUR.name === 'lesson') rerender(); else refreshCard(tid); return; }
       UI.sol[tid] = true;
       if (ctx === 'practice') { var r = rec(tid); if (!r.ok && !r.seen) { r.seen = true; if (r.first === null) r.first = false; if (!C.tasks[tid].hard && !C.tasks[tid].manual) scheduleReview(r); save(); } }
-      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { if (C.tasks[tid].manual) DR.res[tid] = 'manual'; else { DR.res[tid] = 'bad'; markWrong(tid); } rerender(); return; }
+      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { if (C.tasks[tid].manual) { DR.res[tid] = 'manual'; var mr = rec(tid); mr.seen = true; if (mr.first === null) mr.first = false; save(); } else { DR.res[tid] = 'bad'; markWrong(tid); } rerender(); return; }
       if (ctx === 'review') {
         if (REV.res[tid] === undefined) { REV.res[tid] = 'bad'; var rr = rec(tid); rr.rv = { st: 0, due: addDays(today(), 1) }; save(); }
         rerender(); return;
