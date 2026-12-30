@@ -522,7 +522,9 @@
     if (ctx === 'practice') h += '<span class="pill ' + PILL[st][0] + '">' + PILL[st][1] + '</span>';
     h += '</div><div class="task-q">' + M(t.q) + '</div>' + (t.fig || '');
     var revDone = ctx === 'review' && REV && REV.res[t.id] !== undefined;
-    if (ctx === 'test') {
+    if (t.manual) {
+      h += '<p class="note">Это задание требует письменного решения. Запиши доказательство самостоятельно, затем открой разбор. Сайт не оценивает доказательства автоматически.</p>';
+    } else if (ctx === 'test') {
       h += '<div class="ans"><label class="sr" for="in-' + t.id + '">Ответ</label>' +
         '<input id="in-' + t.id + '" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (t.ans === 'set' ? '(-∞; 2] ∪ [5; +∞)' : 'Ответ') + '" value="' + esc(DRAFT[t.id] !== undefined ? DRAFT[t.id] : (o.value || '')) + '"></div>' + setPanel(t);
     } else if (!revDone) {
@@ -1145,7 +1147,7 @@
   function mockVariants() {
     var m1 = 99, mf = 99, k;
     for (k = 1; k <= X().p1; k++) m1 = Math.min(m1, bankAll(k).filter(function (id) { return !C.tasks[id].plus; }).length || 0);
-    for (k = 1; k <= X().n; k++) mf = Math.min(mf, bankAll(k).length);
+    for (k = 1; k <= X().n; k++) mf = Math.min(mf, bankAll(k).filter(function (id) { return !C.tasks[id].manual; }).length);
     return { p1: Math.max(1, Math.min(10, m1)), f: Math.min(10, mf) };
   }
   function hs(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1217,19 +1219,19 @@
 
   /* ---- Тренажёр ЕГЭ: решение ---- */
   VIEWS.drill = function () {
-    var cr = crumbs([{ t: 'Тренажёры', href: '#train/ege' }, { t: DR ? (DR.n === 'mix' ? 'Микс 1–' + X().p1 : '№ ' + DR.n) : 'Тренажёр ЕГЭ' }]);
+    var cr = crumbs([{ t: 'Тренажёры', href: '#train/ege' }, { t: DR ? (DR.n === 'mix' ? 'Микс 1–' + X().p1 : '№ ' + DR.n) : 'Тренажёр ' + X().name }]);
     if (!DR) return '<div class="reading">' + cr + '<section class="card"><h3>Набор не выбран</h3><div class="cta-row"><a class="btn primary" href="#train/ege">Выбрать номер</a></div></section></div>';
     var N = DR.ids.length;
     if (DR.i >= N) {
-      var okc = 0, bad = [], sk = 0;
-      DR.ids.forEach(function (id) { var r = DR.res[id]; if (r === 'ok') okc++; else if (r === 'bad') bad.push(id); else sk++; });
+      var okc = 0, bad = [], sk = 0, manual = 0;
+      DR.ids.forEach(function (id) { var r = DR.res[id]; if (r === 'ok') okc++; else if (r === 'bad') bad.push(id); else if (r === 'manual') manual++; else sk++; });
       var sec = Math.round((Date.now() - DR.t0) / 1000);
-      return '<div class="reading">' + cr + '<section class="card"><h3>Готово</h3><div class="score num">' + okc + '<small> из ' + N + '</small></div><p class="note" style="margin-top:8px">' + pct(okc, N) + '% с первой попытки · ' + Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с' + (sk ? ' · пропущено ' + sk : '') + '. Ошибочные задачи попали в повторение.</p>' +
+      return '<div class="reading">' + cr + '<section class="card"><h3>Готово</h3><div class="score num">' + okc + '<small> из ' + N + '</small></div><p class="note" style="margin-top:8px">' + pct(okc, N) + '% с первой попытки · ' + Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с' + (manual ? ' · самопроверка ' + manual : '') + (sk ? ' · пропущено ' + sk : '') + '. Ошибочные задачи попали в повторение.</p>' +
         (bad.length ? '<p><b>Разобрать:</b></p><div class="link-list">' + bad.map(function (id) { var t = C.tasks[id]; return '<a href="' + taskHref(t) + '">№ ' + egeOf(t) + ' · ' + esc(t.where) + '</a>'; }).join('') + '</div>' : '') +
         '<div class="cta-row"><button class="btn primary" data-drill-again>Ещё раз</button><a class="btn ghost" href="#train/ege">Другой номер</a><a class="btn ghost" href="#train/rep">Повторение</a></div></section></div>';
     }
     var id = DR.ids[DR.i], t = C.tasks[id], answered = DR.res[id] !== undefined, last = DR.i === N - 1, en = egeOf(t);
-    return '<div class="reading">' + cr + '<div class="prog-line"><h3>Задание ' + (DR.i + 1) + ' из ' + N + '</h3><span class="note">ЕГЭ № ' + en + ' · ' + esc(egeShort(en)) + '</span></div>' +
+    return '<div class="reading">' + cr + '<div class="prog-line"><h3>Задание ' + (DR.i + 1) + ' из ' + N + '</h3><span class="note">' + esc(X().name) + ' № ' + en + ' · ' + esc(egeShort(en)) + '</span></div>' +
       '<div class="bar" style="margin-bottom:14px"><i style="width:' + pct(DR.i, N) + '%"></i></div>' + taskCard(t, { ctx: 'drill', n: DR.i + 1 }) +
       '<div class="cta-row">' + (answered ? '<button class="btn primary" data-drill-next>' + (last ? 'Завершить' : 'Дальше') + '</button>' : '<button class="btn ghost" data-drill-skip>Пропустить</button>') + '</div></div>';
   };
@@ -1546,8 +1548,8 @@
       var tid = card.dataset.tid, ctx = card.dataset.ctx;
       if (UI.sol[tid]) { delete UI.sol[tid]; if (CUR.name === 'lesson') rerender(); else refreshCard(tid); return; }
       UI.sol[tid] = true;
-      if (ctx === 'practice') { var r = rec(tid); if (!r.ok && !r.seen) { r.seen = true; if (r.first === null) r.first = false; if (!C.tasks[tid].hard) scheduleReview(r); save(); } }
-      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { DR.res[tid] = 'bad'; markWrong(tid); rerender(); return; }
+      if (ctx === 'practice') { var r = rec(tid); if (!r.ok && !r.seen) { r.seen = true; if (r.first === null) r.first = false; if (!C.tasks[tid].hard && !C.tasks[tid].manual) scheduleReview(r); save(); } }
+      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { if (C.tasks[tid].manual) DR.res[tid] = 'manual'; else { DR.res[tid] = 'bad'; markWrong(tid); } rerender(); return; }
       if (ctx === 'review') {
         if (REV.res[tid] === undefined) { REV.res[tid] = 'bad'; var rr = rec(tid); rr.rv = { st: 0, due: addDays(today(), 1) }; save(); }
         rerender(); return;
