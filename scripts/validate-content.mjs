@@ -88,7 +88,7 @@ await checkExam("math", { part1: 12, tasks: 19, points: 32 });
 await checkExam("oge", { part1: 19, tasks: 25, points: 31 });
 
 const ogeIndex = JSON.parse(await readFile(path.join(root, "content", "oge", "index.json"), "utf8"));
-const part2Expected = [20, 21, 22, 23, 25];
+const part2Expected = [20, 21, 22, 23, 24, 25];
 const part2Found = new Set();
 for (const block of ogeIndex.blocks || []) {
   for (const lesson of block.lessonList || []) {
@@ -98,8 +98,8 @@ for (const block of ogeIndex.blocks || []) {
       for (const task of data.tasks || []) {
         if (part2Expected.includes(task.ege)) {
           part2Found.add(task.ege);
-          if (task.a === undefined || !Array.isArray(task.sol) || task.sol.length === 0) {
-            errors.push(`oge: task ${task.id} needs an answer and worked solution`);
+          if ((!task.manual && task.a === undefined) || !Array.isArray(task.sol) || task.sol.length === 0) {
+            errors.push(`oge: task ${task.id} needs an answer or manual-review flag and worked solution`);
           }
         }
       }
