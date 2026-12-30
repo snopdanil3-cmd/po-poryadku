@@ -1,4 +1,4 @@
-/* Po poryadku: подготовка к ЕГЭ. Весь прогресс хранится в браузере, без регистрации. */
+/* Po poryadku: подготовка к ЕГЭ и ОГЭ. Весь прогресс хранится в браузере, без регистрации. */
 (function () {
   'use strict';
 
@@ -38,7 +38,7 @@
   try { if (window.localStorage.getItem('marshrut.exam') === 'oge') EXAM = 'oge'; } catch (e) { /* ignore */ }
   var KEY = EXAM === 'oge' ? 'marshrut.oge.v1' : 'marshrut.v1';
   document.documentElement.setAttribute('data-exam', EXAM);
-  function X() { return (C.idx && C.idx.exam) || { id: 'ege', name: 'ЕГЭ', p1: 13, n: 20, p1text: '13 задач части 1, около двух часов', geo: [] }; }
+  function X() { return (C.idx && C.idx.exam) || { id: 'ege', name: 'ЕГЭ', p1: 12, n: 19, p1text: '12 заданий части 1 с кратким ответом', p1min: 120, geo: [1, 2, 3, 14, 17] }; }
   function isOge() { return EXAM === 'oge'; }
   function egeShort(n) { return (C.idx && C.idx.egeShort && C.idx.egeShort[n]) || EGE_SHORT[n] || ''; }
   function egeRange(a, b) { var r = []; for (var k = a; k <= b; k++) r.push(k); return r; }
@@ -54,12 +54,12 @@
   }
   var storageOk = true;
   function fresh() {
-    return { v: 1, start: today(), mode: 'base', days: [1, 5], heavy: {}, tasks: {}, lessons: {}, tests: {}, mocks: [], act: {}, trainer: {}, cum: { used: {}, sel: {}, round: {} }, theme: 'auto', mv: 1, ege: { n: 1, cnt: 10, src: 'new' }, hw: {} };
+    return { v: 1, examVersion: 2, start: today(), mode: 'base', days: [1, 5], heavy: {}, tasks: {}, lessons: {}, tests: {}, mocks: [], act: {}, trainer: {}, cum: { used: {}, sel: {}, round: {} }, theme: 'auto', mv: 1, ege: { n: 1, cnt: 10, src: 'new' }, hw: {} };
   }
   function load() {
     try {
       var raw = window.localStorage.getItem(KEY);
-      if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { var f0 = Object.assign(fresh(), o); f0.mv = o.mv || 0; if (EXAM === 'oge') f0.mode = 'base'; if (!f0.ege || typeof f0.ege !== 'object') f0.ege = fresh().ege; return f0; } }
+      if (raw) { var o = JSON.parse(raw); if (o && o.v === 1) { var f0 = Object.assign(fresh(), o); f0.mv = o.mv || 0; if (EXAM === 'oge') f0.mode = 'base'; if (!f0.ege || typeof f0.ege !== 'object') f0.ege = fresh().ege; if (EXAM === 'ege' && o.examVersion !== 2) { f0.mocks = []; f0.examVersion = 2; } return f0; } }
     } catch (e) { storageOk = false; }
     return fresh();
   }
@@ -154,16 +154,17 @@
     });
     S.mv = v; save();
   }
-  /* Номер задания ЕГЭ для каждого урока: по задачам урока, иначе по сопоставлению блока. */
+  /* Номера уроков привязаны к утверждённой спецификации, а не к черновым полям старых задач. */
   function lessonEges() {
     var map = C.idx.egeMap || {};
     C.blocks.concat(C.extra).forEach(function (b) {
+      var m = map[b.id];
       b.lessonList.forEach(function (l) {
-        var d = C.lessons[b.id + '/' + l.id], n = null;
+        /* ОГЭ использует массив номеров для практических блоков 1–5; не затираем его пустой картой. */
         if (l.ege instanceof Array) return;
-        if (d && l.plus) (d.tasks || []).concat(d.hard || []).forEach(function (t) { if (!n && t.ege) n = t.ege; });
-        var m = map[b.id] || {};
-        l.ege = n || (l.plus ? m['+'] : (m[l.id] || m['*'])) || null;
+        if (!m) return;
+        var mapped = m[l.id] || (l.plus ? m['+'] : m['*']);
+        if (mapped) l.ege = mapped;
       });
     });
   }
@@ -399,7 +400,7 @@
     var l = S.mocks.filter(function (m) { return m.key === id; });
     return l.length ? l[l.length - 1] : null;
   }
-  /* баллы пробника: задания 1–13 по 1 баллу, №14–20 по таблице egePoints; всего 13 + 20 = 33 */
+  /* Баллы пробника по утверждённой структуре: задания 1–12 — по 1 баллу, 13–19 — по таблице egePoints. */
   function taskPts(t) { return ((C.idx && C.idx.egePoints) || {})[t.ege] || 1; }
   function mockCalc(T, ans) {
     var r = { pts: 0, max: 0, n: 0, nmax: T.tasks.length, p1: 0, p1max: 0, p2: 0, p2max: 0, geo: 0 };
@@ -415,11 +416,11 @@
     if (T && m.ans) return mockCalc(T, m.ans);
     return { pts: m.s, max: m.max, n: m.s, nmax: m.max, p1: m.s, p1max: m.max, p2: 0, p2max: 0, geo: m.geo || 0 };
   }
-  /* ориентировочный перевод во вторичные (тестовые) баллы: шкала прошлого года, 32 первичных, пересчёт пропорционально 33 */
+  /* Перевод в тестовые баллы показывается только при наличии официальной шкалы в индексе экзамена. */
   function testScore(r) {
     if (isOge()) return null;
     var sc = C.idx && C.idx.egeScale; if (!sc || !r.max) return null;
-    var tot = 13, k; for (k in ((C.idx && C.idx.egePoints) || {})) tot += C.idx.egePoints[k];
+    var tot = 12, k; for (k in ((C.idx && C.idx.egePoints) || {})) tot += C.idx.egePoints[k];
     return sc[Math.min(sc.length - 1, Math.round(r.pts * (sc.length - 1) / tot))];
   }
   /* Оценка ОГЭ по первичным баллам: 3 — от 8, 4 — от 15, 5 — от 22; нужно не менее 2 баллов по геометрии. */
@@ -521,7 +522,9 @@
     if (ctx === 'practice') h += '<span class="pill ' + PILL[st][0] + '">' + PILL[st][1] + '</span>';
     h += '</div><div class="task-q">' + M(t.q) + '</div>' + (t.fig || '');
     var revDone = ctx === 'review' && REV && REV.res[t.id] !== undefined;
-    if (ctx === 'test') {
+    if (t.manual) {
+      h += '<p class="note">Это задание требует письменного решения. Запиши доказательство самостоятельно, затем открой разбор. Сайт не оценивает доказательства автоматически.</p>';
+    } else if (ctx === 'test') {
       h += '<div class="ans"><label class="sr" for="in-' + t.id + '">Ответ</label>' +
         '<input id="in-' + t.id + '" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (t.ans === 'set' ? '(-∞; 2] ∪ [5; +∞)' : 'Ответ') + '" value="' + esc(DRAFT[t.id] !== undefined ? DRAFT[t.id] : (o.value || '')) + '"></div>' + setPanel(t);
     } else if (!revDone) {
@@ -1041,7 +1044,7 @@
     h += '<section class="card"><h3>Что нужно знать честно</h3><ul>' +
       '<li>Тексты, задачи и решения подготовлены с помощью нейросети. Ответ к каждой задаче считается программой и сверяется независимым перебором, но ошибки в формулировках возможны. Поэтому содержание проверяет преподаватель, а статус каждого блока показан ниже.</li>' +
       '<li>Сайт проверяет только числовые ответы: целое число или десятичная дробь. Развёрнутые решения второй части он проверить не может.</li>' +
-      '<li>Структура заданий взята из проекта демоверсии ФИПИ на 2027 год. Утверждённая версия ожидается в ноябре 2026, номера заданий сверим по ней.</li>' +
+      '<li>Структура заданий сверена с утверждённой спецификацией ФИПИ на 2027 год: 19 заданий, 32 первичных балла. Дата и версия документа указаны в официальном источнике.</li>' +
       '<li>Сайт не заменяет преподавателя, он помогает навести порядок в темах и не потерять пройденное.</li></ul>' +
       '<ul class="rv-list">' + rd.map(function (b) { return '<li><span>' + b.n + '. ' + esc(b.title) + '</span>' + reviewChip(b) + '</li>'; }).join('') + '</ul></section>';
     h += '<section class="card"><h3>Приватность</h3><p>Прогресс хранится только в этом браузере и никуда не отправляется. Аккаунтов и персональных данных нет. Шрифты пока загружаются с серверов Google, потом переедут на сайт.</p></section>';
@@ -1052,16 +1055,17 @@
   };
 
   /* ---- Тренажёры ---- */
-  var EGE_SHORT = { 1: 'Планиметрия', 2: 'Векторы', 3: 'Стереометрия', 4: 'Вероятность', 5: 'Вероятность', 6: 'Случайные величины', 7: 'Уравнения', 8: 'Преобразования', 9: 'Производная', 10: 'Прикладная задача', 11: 'Текстовая задача', 12: 'Функции и графики', 13: 'Финансовая задача', 14: 'Уравнение, отбор корней', 15: 'Стереометрия, доказательство', 16: 'Неравенство', 17: 'Моделирование', 18: 'Планиметрия, доказательство', 19: 'Параметр', 20: 'Теория чисел' };
+  var EGE_SHORT = { 1: 'Планиметрия', 2: 'Векторы', 3: 'Стереометрия', 4: 'Вероятность', 5: 'Вероятность', 6: 'Уравнения', 7: 'Преобразования', 8: 'Производная и интеграл', 9: 'Моделирование', 10: 'Текстовая задача', 11: 'Функции и графики', 12: 'Экстремумы', 13: 'Уравнения', 14: 'Стереометрия', 15: 'Неравенства', 16: 'Финансовая задача', 17: 'Планиметрия', 18: 'Параметр', 19: 'Теория чисел' };
   var BANK = null;
   function egeOf(t) {
     if (t.kind === 'mock') return t.ege || null;
-    if (t.ege) return t.ege;
+    /* В ОГЭ номера заданий хранятся непосредственно в задачах; карта ЕГЭ их не заменяет. */
+    if (isOge() && t.ege) return t.ege;
     if (t.hard && !t.plus) return null;
-    var m = C.idx.egeMap && C.idx.egeMap[t.block];
+    var maps = C.idx.egeMap || {}, m = maps[t.block];
     if (!m) return null;
     var lid = t.lid || t.lesson;
-    return t.plus ? (m['+'] || null) : (m[lid] || m['*'] || null);
+    return (m[lid] || (t.plus ? m['+'] : m['*']) || null);
   }
   function bank() {
     if (!BANK) {
@@ -1110,17 +1114,20 @@
     return '<' + tag + at + ' class="' + cls + '"' + (locked ? '' : '') + ' data-ege-n="' + n + '" aria-pressed="' + (!!sel) + '"><b class="num">' + n + '</b><span class="nm">' + esc(egeShort(n)) + '</span><span class="sb">' + sub + '</span><i class="mb"><u style="width:' + pr + '%"></u></i></' + tag + '>';
   }
   function subtabs(cur) {
-    var tabs = [['ege', 'Тренажёр ЕГЭ'], ['mock', 'Пробники'], ['rep', 'Повторение'], ['mental', 'Устный счёт'], ['ref', 'Справочник']];
+    var tabs = [['ege', 'Тренажёр ' + X().name], ['mock', 'Пробники'], ['rep', 'Повторение'], ['mental', 'Устный счёт'], ['ref', 'Справочник']];
+    if (isOge()) tabs = tabs.filter(function (x) { return x[0] !== 'mental'; });
     return '<nav class="subtabs" aria-label="Разделы">' + tabs.map(function (x) { return '<a href="#train/' + x[0] + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '</nav>';
   }
   function trainEge() {
     var n = S.ege.n, st = bankAll(n).length ? egeStat(n) : null, E = C.idx;
-    var h = '<p class="lead">Как в настоящем ЕГЭ: выбери номер задания и количество, и решай. Часть 1 — №1–' + X().p1 + ', часть 2 — №' + (X().p1 + 1) + '–' + X().n + '.</p>';
+    var h = '<p class="lead">Как в настоящем ' + esc(X().name) + ': выбери номер задания и количество, и решай. Часть 1 — №1–' + X().p1 + ', часть 2 — №' + (X().p1 + 1) + '–' + X().n + '.</p>';
     h += '<h2 class="sec-h">Часть 1 · краткий ответ</h2><div class="egegrid">' + egeRange(1, X().p1).map(function (k) { return egeCell(k, k === n); }).join('') + '</div>';
     h += '<h2 class="sec-h" style="margin-top:18px">Часть 2 · развёрнутый ответ</h2><div class="egegrid">' + egeRange(X().p1 + 1, X().n).map(function (k) { return egeCell(k, k === n); }).join('') + '</div>';
     h += '<section class="card ege-set"><h3>№ ' + n + '. ' + esc((E.egeTopics && E.egeTopics[n]) || EGE_SHORT[n]) + '</h3>';
     if (!st) {
-      h += '<p class="note">Задач по этому номеру пока нет. Мы их готовим.</p></section>';
+      if (isOge() && n === 24) h += '<p class="note">Для задания 24 доступен урок с разбором доказательства. Само доказательство нужно записать самостоятельно и сверить с разбором: автоматическая проверка письменного решения пока не поддерживается.</p><div class="cta-row"><a class="btn primary" href="#lesson/o10/l02">Открыть урок по доказательству</a></div>';
+      else h += '<p class="note">Задач по этому номеру пока нет. Мы их готовим.</p>';
+      h += '</section>';
     } else if (!st.total) {
       h += '<p class="note">Задачи этого номера входят в режим 70+.</p><div class="cta-row"><button class="btn primary" data-mode="plus">Включить режим 70+</button></div></section>';
     } else {
@@ -1128,7 +1135,7 @@
       if (cnts.indexOf(S.ege.cnt) < 0) S.ege.cnt = cnts[Math.min(1, cnts.length - 1)];
       var cap = S.ege.src === 'err' ? st.err : st.total, want = S.ege.cnt === 'all' ? cap : Math.min(S.ege.cnt, cap);
       var pts = E.egePoints && E.egePoints[n];
-      h += '<p class="note">В банке ' + plural(st.total, ['задача', 'задачи', 'задач']) + ', решено ' + st.ok + ', с ошибками ' + st.err + (pts ? '. На экзамене за это задание до ' + pts + ' ' + "баллов" + '.' : '.') + (n > X().p1 ? ' Сайт проверяет только итоговый ответ, решение сверяй с разбором сам.' : '') + '</p>';
+      h += '<p class="note">В банке ' + plural(st.total, ['задача', 'задачи', 'задач']) + ', решено ' + st.ok + ', с ошибками ' + st.err + (pts ? '. На экзамене за это задание до ' + pts + ' ' + "баллов" + '.' : '.') + (n > X().p1 ? (isOge() && n === 24 ? ' Доказательство нужно сверять с разбором самостоятельно.' : ' Сайт проверяет только итоговый ответ, решение сверяй с разбором сам.') : '') + '</p>';
       var sg = function (attr, key, val, label) { return '<button type="button" class="fbtn" data-ege-' + attr + '="' + val + '" aria-pressed="' + (String(S.ege[key]) === String(val)) + '">' + label + '</button>'; };
       h += '<div class="fgroup" role="group" aria-label="Количество"><span>Сколько</span>' + cnts.map(function (c) { return sg('cnt', 'cnt', c, c === 'all' ? 'Все ' + st.total : c); }).join('') + '</div>';
       h += '<div class="fgroup" role="group" aria-label="Какие задачи"><span>Какие</span>' + sg('src', 'src', 'new', 'Сначала новые') + sg('src', 'src', 'err', 'Мои ошибки ' + st.err) + sg('src', 'src', 'rand', 'Случайные') + '</div>';
@@ -1140,7 +1147,7 @@
   function mockVariants() {
     var m1 = 99, mf = 99, k;
     for (k = 1; k <= X().p1; k++) m1 = Math.min(m1, bankAll(k).filter(function (id) { return !C.tasks[id].plus; }).length || 0);
-    for (k = 1; k <= X().n; k++) mf = Math.min(mf, bankAll(k).length);
+    for (k = 1; k <= X().n; k++) mf = Math.min(mf, bankAll(k).filter(function (id) { return !C.tasks[id].manual; }).length);
     return { p1: Math.max(1, Math.min(10, m1)), f: Math.min(10, mf) };
   }
   function hs(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1157,7 +1164,7 @@
       tasks.push(Object.assign({}, tk, { ege: n }));
     }
     var T = { id: id, key: 'mock/' + id, kind: 'mock', title: (full ? 'Полный вариант ' : 'Часть 1, вариант ') + K, minutes: full ? 235 : (X().p1min || 120), max: tasks.reduce(function (a, t) { return a + taskPts(t); }, 0), part2: full,
-      intro: full ? 'Задания №1–20 по формату ЕГЭ. Задания №14–20 нужно решать письменно на бумаге, сайт проверит только итоговый ответ. Баллы за ход решения поставил бы эксперт, поэтому наш результат показывает число верных ответов, а не первичные баллы.' : 'Задания №1–' + X().p1 + ', краткий ответ, как в первой части ЕГЭ. Время на экзамене на всю работу 3 часа 55 минут, на часть 1 стоит заложить около двух часов.' };
+      intro: full ? 'Задания №1–19 по утверждённому формату ЕГЭ-2027. Задания №13–19 требуют развёрнутого решения; сайт проверяет только итоговый ответ. Баллы за ход решения поставил бы эксперт, поэтому наш результат показывает число верных ответов, а не первичные баллы.' : 'Задания №1–' + X().p1 + ', краткий ответ, как в первой части ЕГЭ. Время на экзамене на всю работу 3 часа 55 минут, на часть 1 стоит заложить около двух часов.' };
     T.tasks = tasks; C.mocks[id] = T;
     return T;
   }
@@ -1172,12 +1179,12 @@
     for (var k = 1; k <= v.p1; k++) h += row('p1-' + k, 'Часть 1, вариант ' + k, X().p1 + ' заданий, около 2 часов');
     h += '</ul></section><section class="card"><h3>Полный вариант · задания 1–' + X().n + '</h3>';
     if (isOge()) {
-      h += '<p class="note">Часть 2 (задания 20–25, развёрнутый ответ) готовится. Пока тренируй часть 1: по баллам она даёт оценку «3», а при хорошем результате и «4».</p>';
+      h += '<p class="note">Уроки по заданиям 20–23 и 25 уже доступны в тренажёре по номерам. Для задания 24 есть разбор доказательства; автоматическая проверка письменного решения и полные варианты пока в разработке. Часть 1 даёт до 19 баллов.</p>';
     } else if (plus) {
       h += '<ul class="mlist">';
-      for (k = 1; k <= v.f; k++) h += row('f-' + k, 'Полный вариант ' + k, '20 заданий, 3 ч 55 мин');
+      for (k = 1; k <= v.f; k++) h += row('f-' + k, 'Полный вариант ' + k, '19 заданий, 3 ч 55 мин');
       h += '</ul><p class="note" style="margin-top:8px">Часть 2 проверяется только по итоговому ответу.</p>';
-    } else h += '<p class="note">Часть 2 входит в режим 70+. Включи его, и здесь появятся полные варианты с заданиями №14–20.</p><div class="cta-row"><button class="btn ghost" data-mode="plus">Включить режим 70+</button></div>';
+    } else h += '<p class="note">Часть 2 входит в режим 70+. Включи его, и здесь появятся полные варианты с заданиями №13–19.</p><div class="cta-row"><button class="btn ghost" data-mode="plus">Включить режим 70+</button></div>';
     return h + '</section>';
   }
   function trainRep() {
@@ -1212,19 +1219,19 @@
 
   /* ---- Тренажёр ЕГЭ: решение ---- */
   VIEWS.drill = function () {
-    var cr = crumbs([{ t: 'Тренажёры', href: '#train/ege' }, { t: DR ? (DR.n === 'mix' ? 'Микс 1–' + X().p1 : '№ ' + DR.n) : 'Тренажёр ЕГЭ' }]);
+    var cr = crumbs([{ t: 'Тренажёры', href: '#train/ege' }, { t: DR ? (DR.n === 'mix' ? 'Микс 1–' + X().p1 : '№ ' + DR.n) : 'Тренажёр ' + X().name }]);
     if (!DR) return '<div class="reading">' + cr + '<section class="card"><h3>Набор не выбран</h3><div class="cta-row"><a class="btn primary" href="#train/ege">Выбрать номер</a></div></section></div>';
     var N = DR.ids.length;
     if (DR.i >= N) {
-      var okc = 0, bad = [], sk = 0;
-      DR.ids.forEach(function (id) { var r = DR.res[id]; if (r === 'ok') okc++; else if (r === 'bad') bad.push(id); else sk++; });
+      var okc = 0, bad = [], sk = 0, manual = 0;
+      DR.ids.forEach(function (id) { var r = DR.res[id]; if (r === 'ok') okc++; else if (r === 'bad') bad.push(id); else if (r === 'manual') manual++; else sk++; });
       var sec = Math.round((Date.now() - DR.t0) / 1000);
-      return '<div class="reading">' + cr + '<section class="card"><h3>Готово</h3><div class="score num">' + okc + '<small> из ' + N + '</small></div><p class="note" style="margin-top:8px">' + pct(okc, N) + '% с первой попытки · ' + Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с' + (sk ? ' · пропущено ' + sk : '') + '. Ошибочные задачи попали в повторение.</p>' +
+      return '<div class="reading">' + cr + '<section class="card"><h3>Готово</h3><div class="score num">' + okc + '<small> из ' + N + '</small></div><p class="note" style="margin-top:8px">' + pct(okc, N) + '% с первой попытки · ' + Math.floor(sec / 60) + ' мин ' + (sec % 60) + ' с' + (manual ? ' · самопроверка ' + manual : '') + (sk ? ' · пропущено ' + sk : '') + '. Ошибочные задачи попали в повторение.</p>' +
         (bad.length ? '<p><b>Разобрать:</b></p><div class="link-list">' + bad.map(function (id) { var t = C.tasks[id]; return '<a href="' + taskHref(t) + '">№ ' + egeOf(t) + ' · ' + esc(t.where) + '</a>'; }).join('') + '</div>' : '') +
         '<div class="cta-row"><button class="btn primary" data-drill-again>Ещё раз</button><a class="btn ghost" href="#train/ege">Другой номер</a><a class="btn ghost" href="#train/rep">Повторение</a></div></section></div>';
     }
     var id = DR.ids[DR.i], t = C.tasks[id], answered = DR.res[id] !== undefined, last = DR.i === N - 1, en = egeOf(t);
-    return '<div class="reading">' + cr + '<div class="prog-line"><h3>Задание ' + (DR.i + 1) + ' из ' + N + '</h3><span class="note">ЕГЭ № ' + en + ' · ' + esc(egeShort(en)) + '</span></div>' +
+    return '<div class="reading">' + cr + '<div class="prog-line"><h3>Задание ' + (DR.i + 1) + ' из ' + N + '</h3><span class="note">' + esc(X().name) + ' № ' + en + ' · ' + esc(egeShort(en)) + '</span></div>' +
       '<div class="bar" style="margin-bottom:14px"><i style="width:' + pct(DR.i, N) + '%"></i></div>' + taskCard(t, { ctx: 'drill', n: DR.i + 1 }) +
       '<div class="cta-row">' + (answered ? '<button class="btn primary" data-drill-next>' + (last ? 'Завершить' : 'Дальше') + '</button>' : '<button class="btn ghost" data-drill-skip>Пропустить</button>') + '</div></div>';
   };
@@ -1541,8 +1548,8 @@
       var tid = card.dataset.tid, ctx = card.dataset.ctx;
       if (UI.sol[tid]) { delete UI.sol[tid]; if (CUR.name === 'lesson') rerender(); else refreshCard(tid); return; }
       UI.sol[tid] = true;
-      if (ctx === 'practice') { var r = rec(tid); if (!r.ok && !r.seen) { r.seen = true; if (r.first === null) r.first = false; if (!C.tasks[tid].hard) scheduleReview(r); save(); } }
-      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { DR.res[tid] = 'bad'; markWrong(tid); rerender(); return; }
+      if (ctx === 'practice') { var r = rec(tid); if (!r.ok && !r.seen) { r.seen = true; if (r.first === null) r.first = false; if (!C.tasks[tid].hard && !C.tasks[tid].manual) scheduleReview(r); save(); } }
+      if (ctx === 'drill' && DR && DR.res[tid] === undefined) { if (C.tasks[tid].manual) { DR.res[tid] = 'manual'; var mr = rec(tid); mr.seen = true; if (mr.first === null) mr.first = false; save(); } else { DR.res[tid] = 'bad'; markWrong(tid); } rerender(); return; }
       if (ctx === 'review') {
         if (REV.res[tid] === undefined) { REV.res[tid] = 'bad'; var rr = rec(tid); rr.rv = { st: 0, due: addDays(today(), 1) }; save(); }
         rerender(); return;
