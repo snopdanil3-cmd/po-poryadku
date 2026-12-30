@@ -1054,14 +1054,11 @@
   var BANK = null;
   function egeOf(t) {
     if (t.kind === 'mock') return t.ege || null;
-    if (t.ege) return t.ege;
     if (t.hard && !t.plus) return null;
     var maps = C.idx.egeMap || {}, m = maps[t.block];
-    if (m) {
-      var lid = t.lid || t.lesson;
-      return (t.plus ? (m[lid] || m['+']) : (m[lid] || m['*'])) || null;
-    }
-    return t.ege || null;
+    if (!m) return null;
+    var lid = t.lid || t.lesson;
+    return (m[lid] || (t.plus ? m['+'] : m['*']) || null);
   }
   function bank() {
     if (!BANK) {
